@@ -231,3 +231,8 @@
         width: 100%;
     }
 }
+
+/* Some messages quote long keys and titles, with nowhere else to break a line */
+#LitCalMessages td:last-child {
+    overflow-wrap: anywhere;
+}
