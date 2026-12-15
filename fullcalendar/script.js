@@ -168,6 +168,11 @@ const pad = n => n < 10 ? '0' + n : n,
         fullCalendarSettings.events = events;
     };
 
+// Wider than tall is FullCalendar's default. On a phone that leaves the rows of the
+// month view too short for a date and its "+n more" link, which then overlap.
+const narrowScreen = window.matchMedia('(max-width: 767.98px)');
+const aspectRatioFor = ({ matches }) => matches ? 0.6 : 1.35;
+
 let calendar,
     currentYear = today.getFullYear(),
     fullCalendarSettings = {
@@ -180,9 +185,7 @@ let calendar,
             center: 'title',
             right: 'dayGridMonth,listMonth'
         },
-        // Wider than tall is FullCalendar's default. On a phone that leaves the rows of the
-        // month view too short for a date and its "+n more" link, which then overlap.
-        aspectRatio: window.matchMedia('(max-width: 767.98px)').matches ? 0.6 : 1.35,
+        aspectRatio: aspectRatioFor(narrowScreen),
         dayMaxEvents: true,
         firstDay: 0,
         eventOrder: 'idx',
@@ -203,6 +206,13 @@ let calendar,
         themeSystem: 'bootstrap5'
     },
     shouldSetYearView = true;
+
+// Follows a resize or a phone being turned: in the settings for the next calendar that a
+// fetch creates, and on the one already showing.
+narrowScreen.addEventListener('change', (event) => {
+    fullCalendarSettings.aspectRatio = aspectRatioFor(event);
+    calendar?.setOption('aspectRatio', fullCalendarSettings.aspectRatio);
+});
 
 ApiClient.init(typeof BaseUrl !== 'undefined' ? BaseUrl : 'https://litcal.johnromanodorazio.com/api/dev').then( apiClient => {
     // CalendarControls, not CalendarViewer: this page's renderer is FullCalendar, and
