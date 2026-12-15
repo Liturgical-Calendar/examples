@@ -30,18 +30,20 @@ const themePreset = isBS5 ? ThemePreset.BOOTSTRAP_5 : ThemePreset.BOOTSTRAP_4;
 /**
  * Builds the grid column class for a form control's wrapper.
  *
- * Bootstrap 5 needs the bare `col` alongside `col-md-*` for the columns to share
- * the row evenly below the md breakpoint; Bootstrap 4 does not.
+ * Below the md breakpoint a control takes half the row, or all of it when its option
+ * labels are too long for half a phone screen. The flex utilities keep the controls of
+ * a row level with each other when one of their labels wraps onto a second line.
  *
  * Each of the two rows the form is split across is budgeted to twelve columns, so
  * neither wraps: 2 + 4 + 2 + 2 + 2 for the rite, calendar, locale, year type and
  * year, and 3 + 2 + 2 + 2 + 3 for the five General Roman parameters.
  *
  * @param {number} span - The number of columns to span at the md breakpoint.
+ * @param {number} [mobileSpan=6] - The number of columns to span below it.
  * @returns {string} The wrapper class.
  */
-function formGroupClass(span) {
-    return isBS5 ? `form-group col col-md-${span}` : `form-group col-md-${span}`;
+function formGroupClass(span, mobileSpan = 6) {
+    return `form-group col-${mobileSpan} col-md-${span} d-flex flex-column justify-content-end`;
 }
 
 // A preset covers CONTROLS and never LAYOUT -- no wrapper, no grid span, no spacing
@@ -90,6 +92,17 @@ function reportFailure(message) {
     dialog.append(text, dismiss);
     document.body.appendChild(dialog);
     dialog.showModal();
+}
+
+/**
+ * Opens the Calendar Options card, which the markup starts collapsed on the assumption
+ * that a calendar is about to fill the page. Without one the options are all there is
+ * to use. The jQuery plugin form because it is spelled the same in Bootstrap 4 and 5.
+ *
+ * @returns {void}
+ */
+function openCalendarOptions() {
+    $('#calendarOptionsBody').collapse('show');
 }
 
 /**
@@ -153,8 +166,8 @@ ApiClient.init(typeof BaseUrl !== 'undefined' ? BaseUrl : 'https://litcal.johnro
             label: 'form-label d-block mb-1',
             // Since 2.4.0 the wrapper role reaches the rite select too, so both selects
             // take their grid column from here rather than from a hand-built div.
-            riteSelect: { wrapperClass: formGroupClass(2) },
-            calendarSelect: { wrapperClass: formGroupClass(4) }
+            riteSelect: { wrapperClass: formGroupClass(2, 12) },
+            calendarSelect: { wrapperClass: formGroupClass(4, 12) }
         },
         webCalendar: {
             id: 'LitCalTable',
@@ -173,8 +186,8 @@ ApiClient.init(typeof BaseUrl !== 'undefined' ? BaseUrl : 'https://litcal.johnro
     });
 
     // The preset above styles all ten ApiOptions inputs, so what is left here is only
-    // what a preset does not cover: the Accept header input's visibility, and the two
-    // column widths that differ from the global col-md-2. The
+    // what a preset does not cover: the Accept header input's visibility, and the
+    // column widths that differ from the global one. The
     // `yearInput.class( 'form-control' )` that used to sit here went with them -- it
     // overrode the global input class to reach the very value the `input` role already
     // resolves to under either preset.
@@ -184,10 +197,11 @@ ApiClient.init(typeof BaseUrl !== 'undefined' ? BaseUrl : 'https://litcal.johnro
     // package-internal, and these ten are the ones a consumer is meant to reach for.
     const apiOptions = viewer.controls.apiOptions;
     apiOptions.acceptHeaderInput.hide(); // read at append time; see above
-    // The two inputs with the longest option labels get the extra width; the rest
-    // keep the global col-md-2.
+    // The inputs with the longest option labels get the extra width, on a phone, on a
+    // wider screen or on both; the rest keep the global width.
+    apiOptions.localeInput.wrapperClass( formGroupClass(2, 12) );
     apiOptions.epiphanyInput.wrapperClass( formGroupClass(3) );
-    apiOptions.holydaysOfObligationInput.wrapperClass( formGroupClass(3) );
+    apiOptions.holydaysOfObligationInput.wrapperClass( formGroupClass(3, 12) );
 
     // Row one: the rite and calendar selects, then the inputs the ALL_CALENDARS filter
     // selects -- locale, year type and year, in that order, the Accept header input
@@ -259,6 +273,7 @@ ApiClient.init(typeof BaseUrl !== 'undefined' ? BaseUrl : 'https://litcal.johnro
         // failure raised before the request goes out -- an unserviceable rite, an unusable
         // locale -- rejects with a plain Error, so naming the URL unconditionally printed
         // a literal "from undefined".
+        openCalendarOptions();
         reportFailure(`Could not fetch the initial calendar${error.url ? ` from ${error.url}` : ''}: ${error.message}`);
     });
 }).catch((error) => {
@@ -266,5 +281,6 @@ ApiClient.init(typeof BaseUrl !== 'undefined' ? BaseUrl : 'https://litcal.johnro
     // `apiClient instanceof ApiClient` guard this example used to need is gone.
     // This also catches anything thrown while building the page above; `error.url`
     // is only set on the ApiClientError that a failed request rejects with.
+    openCalendarOptions();
     reportFailure(`Could not start the Liturgical Calendar example: ${error.message}`);
 });

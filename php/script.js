@@ -78,6 +78,13 @@ const initializeRiteAutoSubmit = () => {
                 select.value = '';
             }
         });
+        // Tells index.php that the user is still choosing, so that it keeps the options
+        // open rather than folding them away above the calendar.
+        const riteChanged = document.createElement('input');
+        riteChanged.type = 'hidden';
+        riteChanged.name = 'rite_changed';
+        riteChanged.value = '1';
+        form.append(riteChanged);
         form.submit();
     });
 }

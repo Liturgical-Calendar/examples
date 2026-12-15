@@ -39,10 +39,26 @@ function setHolyDaysOfObligationBgColor(hdobInput, readOnly) {
  * neither wraps: 2 + 4 + 2 + 2 + 2 for the rite, calendar, locale, year type and
  * year, and 3 + 2 + 2 + 2 + 3 for the five General Roman parameters.
  *
+ * Below the md breakpoint a control takes half the row, or all of it when its option
+ * labels are too long for half a phone screen. The flex utilities keep the controls of
+ * a row level with each other when one of their labels wraps onto a second line.
+ *
  * @param {number} span - The number of columns to span at the md breakpoint.
+ * @param {number} [mobileSpan=6] - The number of columns to span below it.
  * @returns {string} The wrapper class.
  */
-const formGroupClass = span => `form-group col col-md-${span}`;
+const formGroupClass = (span, mobileSpan = 6) => `form-group col-${mobileSpan} col-md-${span} d-flex flex-column justify-content-end`;
+
+/**
+ * Opens the Calendar Options card, which the markup starts collapsed on the assumption
+ * that a calendar is about to fill the page. Without one the options are all there is
+ * to use. The jQuery plugin form because it is spelled the same in Bootstrap 4 and 5.
+ *
+ * @returns {void}
+ */
+function openCalendarOptions() {
+    $('#calendarOptionsBody').collapse('show');
+}
 
 // A preset covers CONTROLS and never LAYOUT -- no wrapper, no grid span, no spacing
 // utility -- so the two wrapper globals stay here. The input and label class globals
@@ -152,6 +168,11 @@ const pad = n => n < 10 ? '0' + n : n,
         fullCalendarSettings.events = events;
     };
 
+// Wider than tall is FullCalendar's default. On a phone that leaves the rows of the
+// month view too short for a date and its "+n more" link, which then overlap.
+const narrowScreen = window.matchMedia('(max-width: 767.98px)');
+const aspectRatioFor = ({ matches }) => matches ? 0.6 : 1.35;
+
 let calendar,
     currentYear = today.getFullYear(),
     fullCalendarSettings = {
@@ -164,6 +185,7 @@ let calendar,
             center: 'title',
             right: 'dayGridMonth,listMonth'
         },
+        aspectRatio: aspectRatioFor(narrowScreen),
         dayMaxEvents: true,
         firstDay: 0,
         eventOrder: 'idx',
@@ -184,6 +206,13 @@ let calendar,
         themeSystem: 'bootstrap5'
     },
     shouldSetYearView = true;
+
+// Follows a resize or a phone being turned: in the settings for the next calendar that a
+// fetch creates, and on the one already showing.
+narrowScreen.addEventListener('change', (event) => {
+    fullCalendarSettings.aspectRatio = aspectRatioFor(event);
+    calendar?.setOption('aspectRatio', fullCalendarSettings.aspectRatio);
+});
 
 ApiClient.init(typeof BaseUrl !== 'undefined' ? BaseUrl : 'https://litcal.johnromanodorazio.com/api/dev').then( apiClient => {
     // CalendarControls, not CalendarViewer: this page's renderer is FullCalendar, and
@@ -219,14 +248,14 @@ ApiClient.init(typeof BaseUrl !== 'undefined' ? BaseUrl : 'https://litcal.johnro
             // No flat `wrapper` key: since 2.7.0 that would reach the locale input as
             // well and wrap it a second time, overriding the global column class -- and
             // would then throw if anything below reached for that input's wrapper.
-            riteSelect: { wrapperClass: formGroupClass(2) },
-            calendarSelect: { wrapperClass: formGroupClass(4) }
+            riteSelect: { wrapperClass: formGroupClass(2, 12) },
+            calendarSelect: { wrapperClass: formGroupClass(4, 12) }
         }
     });
 
     // The preset above styles all ten ApiOptions inputs, so what is left here is only
-    // what a preset does not cover: the Accept header input's visibility, the two column
-    // widths that differ from the global col-md-2, and the year type default. The
+    // what a preset does not cover: the Accept header input's visibility, the column
+    // widths that differ from the global one, and the year type default. The
     // `yearInput.class( 'form-control' )` that used to sit here went with them -- it
     // overrode the global input class to reach the very value the `input` role already
     // resolves to under this preset.
@@ -236,10 +265,11 @@ ApiClient.init(typeof BaseUrl !== 'undefined' ? BaseUrl : 'https://litcal.johnro
     // package-internal, and these ten are the ones a consumer is meant to reach for.
     const apiOptions = controls.apiOptions;
     apiOptions.acceptHeaderInput.hide(); // flag read at append time, so before appendTo()
-    // The two inputs with the longest option labels get the extra width; the rest
-    // keep the global col-md-2.
+    // The inputs with the longest option labels get the extra width, on a phone, on a
+    // wider screen or on both; the rest keep the global width.
+    apiOptions.localeInput.wrapperClass( formGroupClass(2, 12) );
     apiOptions.epiphanyInput.wrapperClass( formGroupClass(3) );
-    apiOptions.holydaysOfObligationInput.wrapperClass( formGroupClass(3) );
+    apiOptions.holydaysOfObligationInput.wrapperClass( formGroupClass(3, 12) );
     apiOptions.yearTypeInput.defaultValue('CIVIL');
 
     // Row one: the rite and calendar selects, then the ALL_CALENDARS inputs.
@@ -364,7 +394,10 @@ ApiClient.init(typeof BaseUrl !== 'undefined' ? BaseUrl : 'https://litcal.johnro
     // the mountInto() path; on the constructor path this example uses, the fetch promise
     // is already ours, so .finally() is that same signal.
     controls.fetch()
-        .catch( error => reportFailure(`Could not fetch the initial calendar: ${error.message}`) )
+        .catch( error => {
+            openCalendarOptions();
+            reportFailure(`Could not fetch the initial calendar: ${error.message}`);
+        } )
         .finally( hideSpinner );
 }).catch( error => {
     // Since 2.0.0 init() rejects rather than resolving to false, so the
@@ -376,6 +409,7 @@ ApiClient.init(typeof BaseUrl !== 'undefined' ? BaseUrl : 'https://litcal.johnro
     // failure on this path -- which is reached BEFORE the fetch whose .finally()
     // hides it above -- otherwise left it covering the page for good.
     hideSpinner();
+    openCalendarOptions();
     reportFailure(`Could not start the Liturgical Calendar example: ${error.message}`);
 });
 
