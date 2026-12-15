@@ -328,15 +328,20 @@ try {
 }
 $apiOptions->acceptHeaderInput->hide();
 Input::setGlobalWrapper('div');
-Input::setGlobalWrapperClass('form-group col col-md-3');
+// Below the md breakpoint a control takes half the row, or all of it when its option
+// labels are too long for half a phone screen. The flex utilities keep the controls of
+// a row level with each other when one of their labels wraps onto a second line.
+$column = static fn (int $span, int $mobileSpan = 6): string =>
+    "form-group col-{$mobileSpan} col-md-{$span} d-flex flex-column justify-content-end";
+Input::setGlobalWrapperClass($column(3, 12));
 Input::setGlobalLabelClass('form-label');
 Input::setGlobalInputClass('form-select');
-$apiOptions->epiphanyInput->wrapperClass('col col-md-3');
-$apiOptions->ascensionInput->wrapperClass('col col-md-2');
-$apiOptions->corpusChristiInput->wrapperClass('col col-md-2');
-$apiOptions->eternalHighPriestInput->wrapperClass('col col-md-2');
-$apiOptions->yearTypeInput->wrapperClass('col col-md-2');
-$apiOptions->yearInput->class('form-control')->wrapperClass('col col-md-2');
+$apiOptions->epiphanyInput->wrapperClass($column(3));
+$apiOptions->ascensionInput->wrapperClass($column(2));
+$apiOptions->corpusChristiInput->wrapperClass($column(2, 5));
+$apiOptions->eternalHighPriestInput->wrapperClass($column(2, 7));
+$apiOptions->yearTypeInput->wrapperClass($column(2));
+$apiOptions->yearInput->class('form-control')->wrapperClass($column(2));
 
 // ============================================================================
 // Year Validation Constants
@@ -360,6 +365,8 @@ $minYearByRiteAttr = htmlspecialchars(
 // POST Request Handling
 // ============================================================================
 $webCalendarHtml = '';
+// The options start open, and fold away once there is a calendar to look at.
+$optionsOpen = true;
 $requestUrl = '';
 
 if (isset($_POST) && !empty($_POST)) {
@@ -585,6 +592,9 @@ if (isset($_POST) && !empty($_POST)) {
         $webCalendarHtml .= '<i class="fas fa-calendar-check me-2"></i>';
         $webCalendarHtml .= $webCalendar->daysCreated() . ' event days created';
         $webCalendarHtml .= '</div>';
+        // script.js submits the form by itself when the rite changes, only to get the
+        // calendars of the new rite: the user is still choosing, so leave it open.
+        $optionsOpen = isset($_POST['rite_changed']);
     } catch (\Exception $e) {
         // Handle any errors from CalendarRequest
         $webCalendarHtml = '<div class="alert alert-danger">';
@@ -772,6 +782,59 @@ if ($directAccess) {
             background-color: lightgreen;
             color: black;
         }
+
+        /* Header of the Calendar Options card: the whole bar toggles the card body */
+        .options-toggle {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            padding: .75rem 1rem;
+            border: 0;
+            background: none;
+            color: inherit;
+            text-align: left;
+        }
+
+        .options-toggle:focus-visible {
+            outline: 2px solid currentColor;
+            outline-offset: -4px;
+        }
+
+        .options-toggle::after {
+            content: "";
+            width: .6em;
+            height: .6em;
+            margin-left: auto;
+            border: solid currentColor;
+            border-width: 0 2px 2px 0;
+            transform: translateY(25%) rotate(225deg);
+            transition: transform .2s;
+        }
+
+        .options-toggle.collapsed::after {
+            transform: translateY(-25%) rotate(45deg);
+        }
+
+        /* On a phone the table takes the whole width. Whatever still does not fit scrolls
+           inside its container, rather than making the page scroll sideways. */
+        @media (max-width: 767.98px) {
+            #LitCalTable {
+                width: 100%;
+                margin: 1rem auto;
+            }
+
+            #LitCalTable td {
+                padding: 4px 3px;
+            }
+
+            #LitCalTable td.rotate div {
+                font-size: 1.3em;
+            }
+
+            #LitCalMessages {
+                width: 100%;
+            }
+        }
     </style>
 </head>
 <body class="p-4">
@@ -784,7 +847,7 @@ if ($directAccess) {
 }
 ?>
 
-<div class="container-fluid">
+<div class="container-fluid<?php echo $directAccess ? '' : ' px-0'; ?>">
     <!-- Header -->
     <?php if ($directAccess) : ?>
     <div class="row mb-4">
@@ -803,20 +866,24 @@ if ($directAccess) {
 
     <!-- Calendar Options Card -->
     <div class="card shadow-sm mb-4">
-        <div class="card-header bg-primary text-white">
+        <div class="card-header bg-primary text-white p-0">
             <h2 class="h5 mb-0">
-                <i class="fas fa-cog me-2"></i>
-                <?php echo dgettext('litexmplphp', 'Calendar Options'); ?>
+                <button type="button" class="options-toggle<?php echo $optionsOpen ? '' : ' collapsed'; ?>" data-bs-toggle="collapse"
+                    data-bs-target="#calendarOptionsBody" aria-controls="calendarOptionsBody" aria-expanded="<?php echo $optionsOpen ? 'true' : 'false'; ?>">
+                    <i class="fas fa-cog me-2"></i>
+                    <?php echo dgettext('litexmplphp', 'Calendar Options'); ?>
+                </button>
             </h2>
         </div>
+        <div id="calendarOptionsBody" class="collapse<?php echo $optionsOpen ? ' show' : ''; ?>">
         <div class="card-body">
             <form method="post" data-min-year-by-rite="<?php echo $minYearByRiteAttr; ?>">
-                <div class="row">
+                <div class="row mb-2">
                     <div class="col-md-6">
                         <?php echo $riteSelect->getSelect(); ?>
                     </div>
                 </div>
-                <div class="row">
+                <div class="row gy-2">
                     <?php if ($selectedRite->hasNationalTier()) : ?>
                     <div class="col-md-6">
                         <?php echo $calendarSelectNations->getSelect(); ?>
@@ -838,10 +905,10 @@ if ($directAccess) {
                         </h6>
                     </div>
                 </div>
-                <div class="row">
+                <div class="row gx-2 gx-md-4 gy-2 mb-2">
                     <?php echo $apiOptionsAllPathsHtml; ?>
                 </div>
-                <div class="row mb-2">
+                <div class="row gx-2 gx-md-4 gy-2 mb-2">
                     <?php echo $apiOptionsBasePathHtml; ?>
                 </div>
                 <div class="row mt-3">
@@ -856,6 +923,7 @@ if ($directAccess) {
                     </div>
                 </div>
             </form>
+        </div>
         </div>
     </div>
 
@@ -919,7 +987,7 @@ if ($directAccess) {
                 <?php echo dgettext('litexmplphp', 'Liturgical Calendar'); ?>
             </h3>
         </div>
-        <div class="card-body">
+        <div class="card-body overflow-auto p-2 p-md-3">
             <?php echo $webCalendarHtml; ?>
         </div>
     </div>

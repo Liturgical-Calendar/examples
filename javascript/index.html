@@ -12,6 +12,7 @@
 <head>
     <title>{TITLE PLACEHOLDER}</title>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="msapplication-TileColor" content="#ffffff" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css"
         integrity="sha512-jnSuA4Ss2PkkikSOLtYs8BlYIeeIK1h99ty4YfvRPAlzr377vr3CXDb7sb7eEEBYjDtcYj+AjBH3FLv5uSJuXg=="
@@ -24,11 +25,25 @@
 <body class="p-4">
     <form id="litcalForm">
         <h2 class="mb-4">Liturgical Calendar as an HTML table produced by Javascript</h2>
-        <!-- The rite and calendar selects, and the parameters that apply to every calendar.
-             main.js fills both rows: nothing is appended here in the markup. -->
-        <div class="row mb-3" id="calendarOptions"></div>
-        <!-- The parameters that only apply to the General Roman Calendar. -->
-        <div class="row mb-4" id="generalRomanOptions"></div>
+        <!-- Collapsed from the start, because the calendar is fetched as soon as the page loads.
+             If that fails the script opens it again. -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-primary text-white p-0">
+                <h2 class="h5 mb-0">
+                    <button type="button" class="options-toggle collapsed" data-bs-toggle="collapse"
+                        data-bs-target="#calendarOptionsBody" aria-controls="calendarOptionsBody" aria-expanded="false">Calendar Options</button>
+                </h2>
+            </div>
+            <div id="calendarOptionsBody" class="collapse">
+                <div class="card-body">
+                    <!-- The rite and calendar selects, and the parameters that apply to every calendar.
+                         main.js fills both rows: nothing is appended here in the markup. -->
+                    <div class="row gy-2 mb-3" id="calendarOptions"></div>
+                    <!-- The parameters that only apply to the General Roman Calendar. -->
+                    <div class="row gy-2" id="generalRomanOptions"></div>
+                </div>
+            </div>
+        </div>
     </form>
 
     <div id="litcalWebcalendar"></div>
