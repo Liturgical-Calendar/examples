@@ -129,7 +129,9 @@ function setHolyDaysOfObligationBgColor(hdobInput, readOnly) {
     }
 }
 
-ApiClient.init(typeof BaseUrl !== 'undefined' ? BaseUrl : 'https://litcal.johnromanodorazio.com/api/dev').then( (apiClient) => {
+// A public client key identifies this app to the API. Get your own from the developer dashboard.
+// Never put a secret (system) key here: this file is sent to every visitor's browser.
+ApiClient.init(typeof BaseUrl !== 'undefined' ? BaseUrl : 'https://litcal.johnromanodorazio.com/api/dev', { clientKey: typeof ExamplesClientKey !== 'undefined' ? ExamplesClientKey : 'YOUR_CLIENT_KEY' }).then( (apiClient) => {
     // CalendarViewer is the whole of this page bar the jQuery treatment below: a rite
     // select, a calendar select and ApiOptions, wired to each other and to the client,
     // plus the WebCalendar that renders what they fetch.

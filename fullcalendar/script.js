@@ -214,7 +214,9 @@ narrowScreen.addEventListener('change', (event) => {
     calendar?.setOption('aspectRatio', fullCalendarSettings.aspectRatio);
 });
 
-ApiClient.init(typeof BaseUrl !== 'undefined' ? BaseUrl : 'https://litcal.johnromanodorazio.com/api/dev').then( apiClient => {
+// A public client key identifies this app to the API. Get your own from the developer dashboard.
+// Never put a secret (system) key here: this file is sent to every visitor's browser.
+ApiClient.init(typeof BaseUrl !== 'undefined' ? BaseUrl : 'https://litcal.johnromanodorazio.com/api/dev', { clientKey: typeof ExamplesClientKey !== 'undefined' ? ExamplesClientKey : 'YOUR_CLIENT_KEY' }).then( apiClient => {
     // CalendarControls, not CalendarViewer: this page's renderer is FullCalendar, and
     // CalendarViewer's mandatory `calendar` slot holds a WebCalendar that would have
     // nothing to do here. The messages slot lives on CalendarControls rather than only
