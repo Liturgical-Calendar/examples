@@ -15,7 +15,10 @@ Pure ES6 module example using the `@liturgical-calendar/components-js` library v
 
 **Running:**
 
-1. Set API URL in `main.js`: `ApiClient.init('http://localhost:8000')`
+1. Set API URL in `main.js`:
+   `ApiClient.init('http://localhost:8000', { clientKey: typeof ExamplesClientKey !== 'undefined' ? ExamplesClientKey : 'YOUR_CLIENT_KEY' })`.
+   The client key is public and comes from the host page's
+   `ExamplesClientKey` global, else the placeholder `YOUR_CLIENT_KEY`; never put a secret system key in browser code
 2. Open `index.html` in browser via Live Server or any HTTP server
 
 **Key Files:**
@@ -46,6 +49,7 @@ php -S localhost:3000 -t .
 - `API_PORT` - API port (default: 8000)
 - `API_BASE_PATH` - API path prefix (default: /api/dev)
 - `DEBUG_MODE` - Enable verbose logging (default: false)
+- `LITCAL_API_KEY` - Secret system API key (`litcal_(live|test)_` + 32 hex), sent as `X-Api-Key`; optional, never printed
 
 **Linting:**
 
@@ -62,7 +66,9 @@ Fullcalendar integration displaying liturgical events in month/list views. Uses 
 
 **Running:**
 
-1. Set API URL in `script.js`: `ApiClient.init('http://localhost:8000')`
+1. Set API URL in `script.js`:
+   `ApiClient.init('http://localhost:8000', { clientKey: typeof ExamplesClientKey !== 'undefined' ? ExamplesClientKey : 'YOUR_CLIENT_KEY' })`
+   (same `ExamplesClientKey` convention as the JavaScript example)
 2. Open `month-view.html` via Live Server or HTTP server
 
 **Key Files:**

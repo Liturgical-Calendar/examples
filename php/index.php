@@ -190,9 +190,19 @@ if ($directAccess) {
     );
 
     // 4. Initialize ApiClient Singleton
+    // The system API key is a secret: read it from the server environment only, never from
+    // a request, and never print it. An empty value means no key (sent as no X-Api-Key header).
+    $apiKey = getenv('LITCAL_API_KEY');
+    if ($apiKey === false || $apiKey === '') {
+        $apiKey = $_ENV['LITCAL_API_KEY'] ?? null;
+    }
+    if (!is_string($apiKey) || $apiKey === '') {
+        $apiKey = null;
+    }
     $apiClient = ApiClient::getInstance([
         'apiUrl' => $apiBaseUrl,
-        'httpClient' => $httpClient
+        'httpClient' => $httpClient,
+        'apiKey' => $apiKey
     ]);
 }
 
