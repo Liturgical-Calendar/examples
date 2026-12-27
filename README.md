@@ -84,7 +84,7 @@ Epiphany, Ascension and Corpus Domini in its own books, and does not establish t
 so those four request parameters are disabled under it; its calendar begins in 1976. Changing the rite submits
 the form, because the diocese list is rebuilt server-side.
 
-This example requires `liturgical-calendar/components` `^4.4`.
+This example requires `liturgical-calendar/components` `^4.5`.
 
 The PHP example runs on the server, so it can hold a secret system API key: set `LITCAL_API_KEY` in its environment (or in `.env`) and it is sent to the API
 as the `X-Api-Key` header. The key is never printed into the page. Without it, no key is sent.
