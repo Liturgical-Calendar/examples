@@ -29,6 +29,7 @@ use LiturgicalCalendar\Components\WebCalendar\ColumnOrder;
 use LiturgicalCalendar\Components\WebCalendar\DateFormat;
 use LiturgicalCalendar\Components\WebCalendar\GradeDisplay;
 use LiturgicalCalendar\Components\Metadata\MetadataProvider;
+use LiturgicalCalendar\Components\Models\CalendarMessage;
 use LiturgicalCalendar\Components\Http\HttpClientFactory;
 use LiturgicalCalendar\Components\Cache\ArrayCache;
 use LiturgicalCalendar\Components\Locale\LocaleResolver;
@@ -1012,7 +1013,9 @@ if ($directAccess) {
             echo '<table id="LitCalMessages"><thead><tr><th colspan=2 style="text-align:center;">' . dgettext('litexamplphp', 'Information about the current calculation of the Liturgical Year') . '</th></tr></thead>';
             echo '<tbody>';
             foreach ($LiturgicalCalendar->messages as $idx => $message) {
-                echo "<tr><td>{$idx}</td><td>{$message}</td></tr>";
+                // A string from an earlier API, or a v6 object {text, kind, date?, event_keys}.
+                $message = CalendarMessage::fromApi($message);
+                echo "<tr><td>{$idx}</td><td>{$message->text}</td></tr>";
             }
             echo '</tbody></table>';
         }
